@@ -12,6 +12,7 @@ import sys
 import os
 
 from modeling_data_influence_model import RelationalModel
+from score_transforms import transform_scores_batched
 from scipy.stats import pearsonr, spearmanr
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 from transformers import (
@@ -96,16 +97,6 @@ if __name__ == "__main__":
         )
     else:
         raise ValueError("Invalid stage. Use 'init' or 'final'.")
-
-    # Transform scores by subtracting the previous one, i.e., scores[i] = scores[i] - scores[i-1], scores[0] remains scores[0]
-    def transform_scores_batched(examples):
-        new_scores_batch = []
-        for scores_list in examples["scores"]:
-            scores = scores_list.copy()  # Make a copy
-            for i in range(1, len(scores)):
-                scores[i] = scores[i] - scores[i - 1]
-            new_scores_batch.append(scores)
-        return {"scores": new_scores_batch}
 
     dataset = dataset.map(transform_scores_batched, batched=True, num_proc=8)
     mean_value = np.mean(np.array(dataset["scores"]))
